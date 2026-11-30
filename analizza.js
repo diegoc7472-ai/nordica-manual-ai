@@ -552,6 +552,20 @@ function buildDemoReport(category, modelName, faultText, hasPhoto) {
   };
 }
 
+function parseJsonSafe(rawText) {
+  const cleaned = String(rawText || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("Risposta AI non in formato JSON valido");
+  }
+}
+
 // RICERCA CON AI O MODALITA' DEMO
 async function runManualAndFaultSearch() {
   hideAlert();
@@ -605,15 +619,19 @@ async function runManualAndFaultSearch() {
     let result = null;
     let lastErr = null;
     for (const m of modelsPool) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 22000);
       try {
         const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: "user", parts }],
             generationConfig: { responseMimeType: "application/json" }
           })
         });
+        clearTimeout(timer);
         if (!res.ok) {
           const errJson = await res.json().catch(() => ({}));
           throw new Error(errJson?.error?.message || "Errore risposta server AI");
@@ -621,13 +639,14 @@ async function runManualAndFaultSearch() {
         result = await res.json();
         if (result) break;
       } catch (e) {
-        lastErr = e;
+        clearTimeout(timer);
+        lastErr = e && e.name === "AbortError" ? new Error("Tempo di attesa scaduto durante la risposta AI.") : e;
       }
     }
     if (!result) throw lastErr || new Error("Connessione AI non riuscita.");
 
     const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const parsed = JSON.parse(rawText.replace(/```json/g, "").replace(/```/g, "").trim());
+    const parsed = parseJsonSafe(rawText);
     incrementUsedQuotaToday();
 
     const finalModel = (parsed.modelName || modelName).trim();
