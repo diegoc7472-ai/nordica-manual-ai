@@ -601,7 +601,7 @@ async function runManualAndFaultSearch() {
   }
 
   try {
-    const modelsPool = ["gemini-3.8-flash", "gemini-2.5-flash"];
+    const modelsPool = ["gemini-2.5-flash", "gemini-2.0-flash-lite"];
     let result = null;
     let lastErr = null;
     for (const m of modelsPool) {
@@ -709,8 +709,7 @@ resetAllBtn.addEventListener("click", () => {
 
 shareResultBtn.addEventListener("click", async () => {
   if (!lastSearchReport) return;
-  const txt = "NORDICA MANUAL AI - " + lastSearchReport.fullModel + "
-" +
+  const txt = "NORDICA MANUAL AI - " + lastSearchReport.fullModel + "\n" +
     lastSearchReport.faultTitle + ": " + lastSearchReport.faultExplanation;
   if (navigator.share) {
     try {
