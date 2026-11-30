@@ -1,4 +1,4 @@
-const CACHE_NAME = "nordica-manual-ai-v1";
+const CACHE_NAME = "nordica-manual-ai-v2";
 const ASSETS = ["./", "./index.html", "./analizza.js", "./manifest.json"];
 
 self.addEventListener("install", e => {
