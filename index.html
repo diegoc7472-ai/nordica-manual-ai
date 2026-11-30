@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="it" class="dark" style="background:#0f172a;color-scheme:dark;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NORDICA MANUAL AI">
+<link rel="manifest" href="./manifest.json">
+<title>NORDICA MANUAL AI - Manuali d'Uso & Diagnostica Errori</title>
+<style>
+html, body { background: #0f172a; color: #f8fafc; margin: 0; padding: 0; min-height: 100vh; font-family: Inter, sans-serif; }
+@keyframes cinemaBook { 0%, 100% { transform: scale(1) rotate(-1.5deg); filter: drop-shadow(0 0 24px rgba(234,88,12,0.65)); } 50% { transform: scale(1.08) rotate(1.5deg); filter: drop-shadow(0 0 40px rgba(251,191,36,0.9)); } }
+@keyframes cinemaRing { 0% { transform: rotate(0deg) scale(0.95); opacity: 0.4; } 50% { transform: rotate(180deg) scale(1.06); opacity: 0.85; } 100% { transform: rotate(360deg) scale(0.95); opacity: 0.4; } }
+@keyframes cinemaBar { 0% { width: 0%; } 35% { width: 42%; } 75% { width: 84%; } 100% { width: 100%; } }
+.cinema-book { animation: cinemaBook 1.8s ease-in-out infinite; }
+.cinema-ring { animation: cinemaRing 4.5s linear infinite; }
+.cinema-bar { animation: cinemaBar 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-orange-500 selection:text-white">
+
+<!-- SPLASH SCREEN 5 SECONDI CON MELODIA -->
+<div id="appSplashScreen" class="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center p-6 transition-opacity duration-700">
+  <div class="relative flex items-center justify-center mb-7">
+    <div class="absolute w-44 h-44 rounded-full bg-orange-600/20 blur-3xl animate-pulse"></div>
+    <div class="absolute w-36 h-36 rounded-full border border-dashed border-orange-500/40 cinema-ring"></div>
+    <div class="w-28 h-28 rounded-[2rem] bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-400 flex items-center justify-center shadow-2xl shadow-orange-600/50 cinema-book text-6xl">📘</div>
+  </div>
+  <div class="text-center">
+    <span class="px-3 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300">La Nordica-Extraflame • Archivio Tecnico</span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-3">NORDICA <span class="text-orange-400">MANUAL AI</span></h1>
+    <p class="text-xs font-bold text-amber-300/90 tracking-widest uppercase mt-1">Manuali d'Uso & Diagnostica Allarmi</p>
+  </div>
+  <div class="w-56 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-7">
+    <div class="h-full bg-gradient-to-r from-orange-600 via-amber-400 to-yellow-300 rounded-full cinema-bar"></div>
+  </div>
+  <p id="splashStepText" class="text-[11px] font-mono text-slate-400 mt-3">Caricamento catalogo modelli La Nordica...</p>
+  <button id="soundToggleBtn" type="button" class="mt-4 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-orange-500/40 text-[11px] font-semibold text-orange-300 hover:bg-slate-800 transition">🔊 Melodia Avvio (5s)</button>
+</div>
+
+<!-- HEADER PROPRIETARIO -->
+<header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-2.5">
+    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-400 flex items-center justify-center shadow-lg shadow-orange-500/20 text-lg">📘</div>
+    <div>
+      <h1 class="font-extrabold text-sm tracking-tight leading-none text-white">NORDICA <span class="text-orange-400">MANUAL AI</span></h1>
+      <p id="brandSubtitle" class="text-[11px] text-slate-400 mt-0.5">La Nordica • Manuali & Errori</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <button id="historyBtn" type="button" title="Storico Ricerche Nordica" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 transition relative">🕒<span id="historyBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">0</span></button>
+    <button id="settingsBtn" type="button" title="Chiave API & Modalità Demo" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 transition">🔑</button>
+    <button id="infoBtn" type="button" title="Guida & Sicurezza C.A.T." class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 transition">ℹ️</button>
+  </div>
+</header>
+
+<!-- BARRA CONTATORE COMPATTO -->
+<div id="quotaControlBar" class="w-full max-w-lg mx-auto px-4 pt-3">
+  <div id="quotaControlInner" class="rounded-2xl px-3.5 py-3 bg-emerald-950/90 border-2 border-emerald-400 flex items-center justify-between gap-2 shadow-xl">
+    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+      <span id="quotaDot" class="w-3.5 h-3.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_10px_#34d399]"></span>
+      <div class="min-w-0 flex-1">
+        <p id="quotaTitleText" class="text-[11px] sm:text-xs font-extrabold text-white leading-tight break-words">Analisi oggi: 0/20 (20 disp.)</p>
+        <p id="quotaSubText" class="text-[10px] text-emerald-200 leading-tight mt-0.5 break-words">AI attiva • Reset 24h</p>
+      </div>
+    </div>
+    <button id="toggleQuotaPauseBtn" type="button" class="shrink-0 px-2.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow transition">
+      <span id="pauseBtnIcon">⏸</span>
+      <span id="pauseBtnLabel">Pausa / Risparmio</span>
+    </button>
+  </div>
+</div>
+
+<main class="flex-1 w-full max-w-lg mx-auto p-4 pt-3 flex flex-col gap-4">
+
+  <!-- SEZIONE 1: IDENTIFICAZIONE APPARECCHIO LA NORDICA -->
+  <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3 shadow-xl">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Apparecchio La Nordica</span>
+      <span class="text-[11px] text-orange-400 font-semibold">Archivio Proprietaria</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5">
+      <div>
+        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Costruttore</label>
+        <input type="text" value="LA NORDICA 🔒" readonly class="w-full px-3 py-2 rounded-xl bg-slate-950/70 border border-orange-500/40 text-xs font-bold text-orange-300">
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tipologia</label>
+        <select id="stoveCategorySelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+          <option value="Stufa ad Aria">Stufa ad Aria</option>
+          <option value="Stufa Idro">Stufa Idro</option>
+        </select>
+      </div>
+      <div class="col-span-2">
+        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Modello Stufa La Nordica</label>
+        <select id="stoveModelSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+      </div>
+      <div id="customModelContainer" class="hidden col-span-2">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-orange-400 mb-1">Inserire modello La Nordica:</label>
+        <input type="text" id="customModelInput" placeholder="Es. Dorina, Melinda Idro Steel, Marilena Plus..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-orange-500/60 text-xs text-white">
+      </div>
+    </div>
+
+    <!-- FOTOCAMERA RILEVAMENTO ERRORI DISPLAY / TARGHETTA ROVINATA / STUFA -->
+    <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-orange-300">📷 Rilevamento Fotocamera (Display Errore / Targhetta Rovinata)</span>
+        <button id="clearPhotoBtn" type="button" class="hidden shrink-0 text-[11px] font-semibold text-red-400 hover:text-red-300">Rimuovi foto</button>
+      </div>
+      <p class="text-[11px] text-slate-400 leading-snug">Inquadra il <strong class="text-slate-200">display con l'allarme</strong>, la <strong class="text-slate-200">targhetta matricola anche se sbiadita/rovinata</strong> oppure il <strong class="text-slate-200">frontale della stufa</strong> per farla riconoscere all'AI.</p>
+
+      <!-- RIQUADRO FOTOCAMERA LIVE -->
+      <div id="liveCameraBox" class="hidden relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border-2 border-orange-500/60 shadow-lg">
+        <video id="liveCameraVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
+        <div class="absolute inset-0 pointer-events-none flex flex-col justify-between p-3">
+          <span class="self-end px-2.5 py-1 rounded-full bg-slate-950/80 text-[10px] font-bold text-orange-300 border border-orange-500/40">Mirino Ottico AI</span>
+          <div class="w-4/5 h-3/5 mx-auto border-2 border-dashed border-amber-400/80 rounded-xl"></div>
+          <p class="text-center text-[11px] font-medium text-white bg-slate-950/80 py-1 px-2.5 rounded-full">Inquadra display errore, targhetta o stufa</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="liveCameraBtn" type="button" class="col-span-2 py-2.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-orange-300 font-bold text-xs border border-orange-500/40 flex items-center justify-center gap-2 transition">
+          📷 <span id="liveCameraBtnText">Attiva Fotocamera (Errore / Targhetta)</span>
+        </button>
+        <label class="cursor-pointer py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
+          📸 <span>Scatta da Sistema</span>
+          <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" class="hidden">
+        </label>
+        <label class="cursor-pointer py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
+          🖼️ <span>Carica Foto</span>
+          <input type="file" id="galleryPhotoInput" accept="image/*" class="hidden">
+        </label>
+      </div>
+
+      <div id="photoPreviewBox" class="hidden relative rounded-2xl overflow-hidden border border-orange-500/50 bg-slate-950">
+        <img id="photoPreviewImg" class="w-full max-h-48 object-contain mx-auto" alt="Foto acquisita">
+        <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-slate-950/90 text-[10px] font-bold text-emerald-300 border border-emerald-500/40">✅ Immagine acquisita per lettura AI</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEZIONE 2: INSERIMENTO MANUALE GUASTO / CODICE ERRORE -->
+  <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3 shadow-xl">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Codice Errore o Guasto Manuale</span>
+      <span class="text-[11px] text-amber-300 font-semibold">Facoltativo</span>
+    </div>
+    <div>
+      <label for="manualFaultInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Scrivi il codice sul display oppure descrivi il problema:</label>
+      <textarea id="manualFaultInput" rows="3" placeholder="Es. Allarme AL5 mancata accensione, oppure: la stufa non carica pellet nel braciere, vetro che si sporca subito, ventola fumi rumorosa..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-700 focus:border-orange-500 focus:outline-none text-xs text-white leading-relaxed"></textarea>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <button type="button" data-quick-fault="Allarme mancata accensione (AL5 / NO ACC)" class="quick-fault-btn px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 transition">Mancata accensione</button>
+      <button type="button" data-quick-fault="Allarme depressione / tiraggio (DEP)" class="quick-fault-btn px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 transition">Allarme depressione</button>
+      <button type="button" data-quick-fault="Allarme temperatura fumi / sonda" class="quick-fault-btn px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 transition">Sonda / Temp. fumi</button>
+      <button type="button" data-quick-fault="Mancato carico pellet nel braciere" class="quick-fault-btn px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 transition">Non carica pellet</button>
+    </div>
+  </section>
+
+  <!-- PULSANTI AZIONE PRINCIPALI -->
+  <section class="grid grid-cols-2 gap-3">
+    <button id="searchManualBtn" type="button" class="col-span-2 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+      🔍 <span>Cerca Manuale & Diagnosi Errore</span>
+    </button>
+    <button id="contactCatBtn" type="button" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-amber-500/40 flex items-center justify-center gap-1.5 transition">
+      🛠️ <span>CONTATTA C.A.T.</span>
+    </button>
+    <button id="resetAllBtn" type="button" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
+      🔄 <span>Nuova Ricerca</span>
+    </button>
+  </section>
+
+  <!-- BOX AVVISO / ERRORE -->
+  <div id="alertBox" class="hidden rounded-2xl p-4 bg-red-950/85 border-2 border-red-500/70 text-red-100 text-xs flex flex-col gap-2 shadow-lg">
+    <div class="flex items-start justify-between gap-2.5">
+      <div><p id="alertTitle" class="font-extrabold text-sm text-white">⚠️ Attenzione</p><p id="alertMessage" class="text-xs text-red-200 mt-0.5 leading-relaxed"></p></div>
+      <button id="closeAlertBtn" type="button" class="text-red-300 hover:text-white font-bold text-lg px-1">×</button>
+    </div>
+    <button id="alertActionBtn" type="button" class="hidden self-start mt-1 px-3 py-1.5 rounded-xl bg-red-500/30 hover:bg-red-500/40 text-white font-semibold border border-red-400/40 transition">Apri Chiave API / Modalità Demo</button>
+  </div>
+
+  <!-- INDICATORE CARICAMENTO -->
+  <div id="loadingBox" class="hidden rounded-3xl p-6 bg-slate-900 border border-orange-500/40 text-center space-y-2.5 shadow-xl">
+    <div class="w-10 h-10 border-4 border-orange-500/30 border-t-orange-500 rounded-full animate-spin mx-auto"></div>
+    <p class="font-bold text-sm text-white">Analisi Foto, Targhetta & Archivio La Nordica...</p>
+    <p class="text-xs text-slate-400">Lettura display/matricola e ricerca manuale d'uso</p>
+  </div>
+
+  <!-- RISULTATI MANUALE & DIAGNOSI -->
+  <section id="resultSection" class="hidden space-y-3">
+    <div class="rounded-3xl p-5 bg-slate-900 border border-orange-500/40 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="resBrandBadge" class="px-2.5 py-1 rounded-full bg-orange-500/20 border border-orange-500/40 text-[10px] font-extrabold uppercase tracking-wider text-orange-300">LA NORDICA</span>
+          <h2 id="resModelTitle" class="text-lg font-extrabold text-white mt-2 leading-snug">Modello Stufa</h2>
+          <p id="resTechSpecs" class="text-xs text-slate-400 mt-0.5">Caratteristiche tecniche</p>
+        </div>
+      </div>
+
+      <!-- ESITO RICONOSCIMENTO DA FOTO (SE PRESENTE) -->
+      <div id="resVisionBox" class="hidden rounded-2xl p-3 bg-orange-950/40 border border-orange-500/40 space-y-1">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-orange-300">📷 Lettura Ottica AI (Display / Targhetta / Stufa)</p>
+        <p id="resVisionNote" class="text-xs text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- SCHEDA MANUALE D'USO -->
+      <div class="rounded-2xl p-3.5 bg-slate-950/70 border border-slate-800 space-y-2">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-orange-400">📘 Manuale d'Uso & Documentazione</p>
+        <p id="resManualSummary" class="text-xs text-slate-200 leading-relaxed"></p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <a id="officialManualLink" href="https://www.lanordica-extraflame.com/it/area-download" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+            📥 <span>Apri Area Manuali La Nordica</span>
+          </a>
+          <a id="googlePdfSearchLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 inline-flex items-center gap-1.5 transition">
+            🔎 <span>Cerca PDF Diretto</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- SCHEDA DIAGNOSI GUASTO / ERRORE -->
+      <div id="resFaultBox" class="rounded-2xl p-3.5 bg-slate-950/70 border border-slate-800 space-y-2">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">🩺 Analisi Errore / Guasto Rilevato</p>
+        <h3 id="resFaultTitle" class="text-sm font-bold text-white"></h3>
+        <p id="resFaultExplanation" class="text-xs text-slate-300 leading-relaxed"></p>
+        <div class="pt-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Verifiche Consentite all'Utente (A Stufa Fredda):</p>
+          <ul id="resUserChecksList" class="text-xs text-slate-200 space-y-1 list-disc list-inside"></ul>
+        </div>
+      </div>
+
+      <!-- AVVISO SICUREZZA OBBLIGATORIO -->
+      <div class="p-3 rounded-2xl bg-amber-950/55 border border-amber-500/40 text-[11px] text-amber-200 leading-relaxed">
+        ⚠️ <strong>Avviso di Sicurezza:</strong> Non aprire mai pannelli interni, carter o componenti elettrici/meccanici della stufa e non modificare parametri tecnici di fabbrica. Per qualsiasi guasto persistente o intervento interno rivolgiti esclusivamente a un <strong>Centro Assistenza Tecnica (C.A.T.) abilitato La Nordica</strong>.
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="resultCatBtn" type="button" class="py-2.5 px-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-bold text-amber-200 transition">🛠️ Contatta C.A.T.</button>
+        <button id="shareResultBtn" type="button" class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"><span id="shareResultText">📤 Condividi Scheda</span></button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODALE CONTATTA C.A.T. -->
+<div id="catModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-extrabold text-lg text-white">🛠️ Contatta C.A.T. La Nordica</h3>
+      <button id="closeCatModalBtn" type="button" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">×</button>
+    </div>
+    <p class="text-xs text-slate-300 leading-relaxed">Per interventi tecnici, sblocco allarmi ricorrenti, ricambi originali o manutenzione straordinaria rivolgiti sempre a un <strong>Centro Assistenza Tecnica autorizzato La Nordica</strong>.</p>
+    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+      <p class="text-slate-400">Apparecchio selezionato:</p>
+      <p id="catModalModelText" class="font-bold text-orange-300">LA NORDICA Teorema Plus</p>
+      <p id="catModalFaultText" class="text-[11px] text-slate-300 mt-1"></p>
+    </div>
+    <div class="space-y-2">
+      <a href="https://www.lanordica-extraflame.com/it/assistenza" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+        📍 Trova Centro Assistenza Ufficiale La Nordica
+      </a>
+      <button id="copyCatSummaryBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">
+        <span id="copyCatSummaryText">📋 Copia Riepilogo Guasto per il Tecnico</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE IMPOSTAZIONI CHIAVE API / DEMO -->
+<div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between"><h3 class="font-bold text-lg text-white">Configurazione Motore AI</h3><button id="closeSettingsBtn" type="button" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">×</button></div>
+    <div class="space-y-4 text-xs text-slate-300">
+      <div class="p-3.5 rounded-2xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-between gap-3">
+        <div><p class="font-bold text-orange-300">Modalità Demo / Risparmio</p><p class="text-[11px] text-slate-400 mt-0.5">Consulta manuali ed errori senza consumare quota API</p></div>
+        <input type="checkbox" id="demoModeToggle" class="w-5 h-5 accent-orange-500">
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-200 mb-1.5">Chiave API Google AI Studio:</label>
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="saveKeyBtn" type="button" class="flex-1 py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm">Salva</button>
+        <button id="clearKeyBtn" type="button" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">Cancella</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE STORICO -->
+<div id="historyModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[80vh] flex flex-col">
+    <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg text-white">Storico Ricerche Nordica</h3><div class="flex items-center gap-2"><button id="clearHistoryBtn" type="button" class="text-xs text-red-400 font-semibold">Svuota</button><button id="closeHistoryBtn" type="button" class="p-1.5 rounded-full bg-slate-800 text-slate-400">×</button></div></div>
+    <div id="historyList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+  </div>
+</div>
+
+<!-- MODALE INFO & SICUREZZA -->
+<div id="infoModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto space-y-3 text-xs text-slate-300 leading-relaxed">
+    <div class="flex items-center justify-between"><h3 class="font-bold text-lg text-white">Guida NORDICA MANUAL AI</h3><button id="closeModalBtn" type="button" class="p-1.5 rounded-full bg-slate-800 text-slate-400">×</button></div>
+    <p><strong class="text-orange-400">1. Fotocamera Display & Targhetta Rovinata:</strong> Puoi attivare la fotocamera diretta o scattare una foto al display con l'allarme, a una targhetta matricola graffiata/sbiadita oppure al frontale della stufa.</p>
+    <p><strong class="text-amber-300">2. Guasto o Codice Errore Manuale:</strong> Scrivi il codice che leggi sul display (es. AL5, DEP, ACC) o descrivi il comportamento anomalo per ricevere la spiegazione dal manuale.</p>
+    <p><strong class="text-emerald-400">3. Contatore & Risparmio:</strong> Hai 20 analisi AI giornaliere; puoi attivare <strong>Pausa / Risparmio</strong> in qualsiasi momento per usare la modalità dimostrativa senza consumare chiavi.</p>
+    <div class="p-3 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-[11px] text-amber-200">
+      <strong>Norma di Sicurezza:</strong> Non aprire mai la stufa o i pannelli interni. Per qualunque intervento tecnico rivolgiti sempre a un <strong>C.A.T. autorizzato La Nordica</strong>.
+    </div>
+    <button id="gotItBtn" type="button" class="mt-2 w-full py-3 rounded-2xl bg-orange-600 text-white font-semibold text-sm">Ho capito</button>
+  </div>
+</div>
+
+<footer class="text-center py-4 px-4 text-[11px] text-slate-500">NORDICA MANUAL AI • Archivio Manuali & Diagnostica Allarmi • Uso Supporto Tecnico</footer>
+
+<script src="./analizza.js"></script>
+</body>
+</html>
