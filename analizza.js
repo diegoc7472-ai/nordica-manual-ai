@@ -601,7 +601,7 @@ async function runManualAndFaultSearch() {
   }
 
   try {
-    const modelsPool = ["gemini-2.5-flash", "gemini-2.0-flash-lite"];
+    const modelsPool = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let result = null;
     let lastErr = null;
     for (const m of modelsPool) {
